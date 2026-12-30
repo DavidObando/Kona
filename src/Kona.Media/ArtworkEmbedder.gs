@@ -51,9 +51,27 @@ class ArtworkEmbedder {
             return nil
         }
 
+        /// JPEG data cut at its last end-of-image marker. Some covers carry padding
+        /// or junk after it; decoders ignore it, but TagLib then fails to recognize the
+        /// data as a picture when reading an M4A cover back.
+        func NormalizeImage(image []byte) []byte {
+            if ImageMimeType(image) != "image/jpeg" {
+                return image
+            }
+            var end = image.Length - 2
+            while end >= 2 && !(image[end] == 0xFF && image[end + 1] == 0xD9) {
+                end -= 1
+            }
+            if end < 2 || end + 2 == image.Length {
+                return image
+            }
+            return image[..(end + 2)]
+        }
+
         /// Adds `image` as the front cover of the file at `path`, then verifies the
         /// audio, the existing metadata, the tag types and the stored picture.
-        func Embed(path string, image []byte) EmbedResult {
+        func Embed(path string, original []byte) EmbedResult {
+            let image = NormalizeImage(original)
             let ext = Path.GetExtension(path).ToLowerInvariant()
             let mime = ImageMimeType(image)
             if mime == nil {

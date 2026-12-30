@@ -61,6 +61,18 @@ class ArtworkEmbedderTests {
     }
 }
 
+class ImageTests {
+    @Fact
+    func NormalizeImage_CutsJpegDataAfterTheEndMarker() {
+        let jpeg = []byte{0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 0xFF, 0xD9}
+        Assert.Equal(jpeg, ArtworkEmbedder.NormalizeImage(jpeg))
+        Assert.Equal(jpeg, ArtworkEmbedder.NormalizeImage([]byte{0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 0xFF, 0xD9, 0}))
+        Assert.Equal(jpeg, ArtworkEmbedder.NormalizeImage([]byte{0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 0xFF, 0xD9, 0x54, 0x41, 0x47}))
+        let png = Fixtures.Png()
+        Assert.Equal(png, ArtworkEmbedder.NormalizeImage(png))
+    }
+}
+
 class Mp4InspectorTests {
     private func Samples(first byte) List[[]byte] {
         let samples = List[[]byte]()

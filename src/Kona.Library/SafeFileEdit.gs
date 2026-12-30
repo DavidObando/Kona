@@ -58,9 +58,19 @@ class SafeFileEdit {
                         return Failed("A different backup already exists: " + saved)
                     }
                 } else {
-                    CopyNew(work, saved)
-                    if FileHash(saved) != originalHash {
-                        return Failed("The backup copy does not match the original.")
+                    // Written under a temporary name and renamed once verified, so an
+                    // interrupted run never leaves a partial file under the backup's name.
+                    let pending = Path.Combine(Path.GetDirectoryName(saved) ?? backup, ".kona-" + id + ".backup")
+                    try {
+                        CopyNew(work, pending)
+                        if FileHash(pending) != originalHash {
+                            return Failed("The backup copy does not match the original.")
+                        }
+                        File.Move(pending, saved, false)
+                    } finally {
+                        if File.Exists(pending) {
+                            File.Delete(pending)
+                        }
                     }
                 }
 

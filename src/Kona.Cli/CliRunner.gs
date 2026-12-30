@@ -8,6 +8,7 @@ import Kona.Tui
 import System
 import System.Collections.Generic
 import System.IO
+import System.Runtime.InteropServices
 import System.Text.Json
 import System.Threading
 
@@ -205,6 +206,19 @@ class CliRunner {
             }
             var done = 0
             var summary ArtworkSummary
+            using let cancel = CancellationTokenSource()
+            // Ctrl+C or SIGTERM stops new files; files in progress finish so none is left half-done.
+            let stop = ConsoleCancelEventHandler((sender object?, e ConsoleCancelEventArgs) -> {
+                e.Cancel = true
+                Console.Error.WriteLine("Stopping after the files in progress...")
+                cancel.Cancel()
+            })
+            Console.CancelKeyPress += stop
+            using let terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, (context PosixSignalContext) -> {
+                context.Cancel = true
+                Console.Error.WriteLine("Stopping after the files in progress...")
+                cancel.Cancel()
+            })
             try {
                 summary = ArtworkOperation.Run(
                     directory.FullName,
@@ -218,11 +232,16 @@ class CliRunner {
                             Console.Error.WriteLine("Processed {0} of {1} files...", done, entries.Count)
                         }
                     },
-                    CancellationToken.None
+                    cancel.Token
                 )
             } catch (e PlanException) {
                 Console.Error.WriteLine(e.Message)
                 return 2
+            } catch (e OperationCanceledException) {
+                Console.Error.WriteLine("Stopped after {0} of {1} files; run the same command again to continue.", done, entries.Count)
+                return 1
+            } finally {
+                Console.CancelKeyPress -= stop
             }
             Console.WriteLine(InventoryJson.Serialize(summary))
             Console.Error.WriteLine(String.Format("{0} embedded; {1} planned; {2} skipped; {3} failed.", summary.Embedded, summary.Planned, summary.Skipped, summary.Failed))
