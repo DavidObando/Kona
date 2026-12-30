@@ -13,6 +13,13 @@ data class ScanError(Type string, Path string, Message string)
 
 data class ScanJob(File FileInfo, Path string, Extension string, Sidecar string?)
 
+enum FileOutcome {
+    Track,
+    AudioError,
+    Other,
+    Skipped
+}
+
 data class ScanSummary(
     Type string,
     Tracks int32,
@@ -70,11 +77,17 @@ func Scan(root DirectoryInfo, jobs int32) int32 {
             (i int32) -> {
                 let job = batch[i]
                 let row = ReadJob(job, options)
-                Console.WriteLine(row.Json)
-                if row.Readable {
+                if row.Json != nil {
+                    Console.WriteLine(row.Json)
+                }
+                if row.Outcome == FileOutcome.Track {
                     Interlocked.Increment(&tracks)
-                } else {
+                } else if row.Outcome == FileOutcome.AudioError {
                     Interlocked.Increment(&unreadable)
+                } else if row.Outcome == FileOutcome.Other {
+                    Interlocked.Increment(&other)
+                } else {
+                    Interlocked.Increment(&skipped)
                 }
             }
         )
@@ -108,7 +121,7 @@ func Scan(root DirectoryInfo, jobs int32) int32 {
 
         var sidecar string? = nil
         for entry in entries {
-            if entry is FileInfo && !SkipEntry(entry) && IsCover(entry.Name) {
+            if entry is FileInfo && IsCover(entry.Name) && !SkipEntry(entry) {
                 if sidecar == nil || String.CompareOrdinal(entry.Name, sidecar) < 0 {
                     sidecar = entry.Name
                 }
@@ -116,22 +129,27 @@ func Scan(root DirectoryInfo, jobs int32) int32 {
         }
 
         for entry in entries {
-            if SkipEntry(entry) {
+            if entry.Name.StartsWith(".", StringComparison.Ordinal) {
                 skipped += 1
                 continue
             }
             if entry is DirectoryInfo child {
-                pending.Push(child)
+                if SkipEntry(child) {
+                    skipped += 1
+                } else {
+                    pending.Push(child)
+                }
                 continue
             }
             if entry is FileInfo file {
-                let ext = file.Extension.ToLowerInvariant()
-                if !IsAudio(ext) {
-                    other += 1
-                    continue
-                }
-
-                batch.Add(ScanJob(file, Path.GetRelativePath(root.FullName, file.FullName), ext, sidecar))
+                batch.Add(
+                    ScanJob(
+                        file,
+                        Path.GetRelativePath(root.FullName, file.FullName),
+                        file.Extension.ToLowerInvariant(),
+                        sidecar
+                    )
+                )
                 if batch.Count == batchSize {
                     scanBatch()
                 }
@@ -154,9 +172,18 @@ func Scan(root DirectoryInfo, jobs int32) int32 {
     return directoryErrors > 0 ? 1 : 0
 }
 
-func ReadJob(job ScanJob, options JsonSerializerOptions)(Json string, Readable bool) {
+func ReadJob(job ScanJob, options JsonSerializerOptions)(Json string?, Outcome FileOutcome) {
+    if SkipEntry(job.File) {
+        return (nil, FileOutcome.Skipped)
+    }
+    if !IsAudio(job.Extension) {
+        return (nil, FileOutcome.Other)
+    }
     try {
-        return (JsonSerializer.Serialize(ReadTrack(job.File, job.Path, job.Extension, job.Sidecar), options), true)
+        return (
+            JsonSerializer.Serialize(ReadTrack(job.File, job.Path, job.Extension, job.Sidecar), options),
+            FileOutcome.Track
+        )
     } catch (e Exception) when(
         e is IOException ||
             e is UnauthorizedAccessException ||
@@ -167,7 +194,7 @@ func ReadJob(job ScanJob, options JsonSerializerOptions)(Json string, Readable b
             e is OverflowException ||
             e is IndexOutOfRangeException
     ) {
-        return (JsonSerializer.Serialize(ScanError("audioError", job.Path, e.Message), options), false)
+        return (JsonSerializer.Serialize(ScanError("audioError", job.Path, e.Message), options), FileOutcome.AudioError)
     }
 }
 

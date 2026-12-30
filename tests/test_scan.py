@@ -48,10 +48,12 @@ class ScanTest(unittest.TestCase):
             outside = Path(temp) / "outside"
             outside.mkdir()
             (outside / "not-in-library.mp3").touch()
-            symlink_created = False
+            symlinks_created = 0
             try:
                 (root / "linked").symlink_to(outside, target_is_directory=True)
-                symlink_created = True
+                symlinks_created += 1
+                (album / "linked-file.mp3").symlink_to(outside / "not-in-library.mp3")
+                symlinks_created += 1
             except OSError:
                 pass
 
@@ -69,7 +71,7 @@ class ScanTest(unittest.TestCase):
             self.assertEqual(rows[0]["type"], "header")
             self.assertEqual(rows[-1], {
                 "type": "summary", "tracks": 2, "unreadable": 1, "directoryErrors": 0,
-                "otherFiles": 1, "skippedEntries": 1 + symlink_created,
+                "otherFiles": 1, "skippedEntries": 1 + symlinks_created,
             })
             tracks = {Path(row["path"]).name: row for row in rows[1:-1]}
             tagged = tracks["tagged.MP3"]
