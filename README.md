@@ -80,14 +80,14 @@ dotnet run --project src/Kona.Cli.Host -c Release --no-build -- \
   artwork "/path/to/Music" plan.jsonl --apply --backup "/path/to/Kona-backup/artwork" --jobs 4 > artwork-result.jsonl
 ```
 
-Files that already have embedded artwork are skipped, so an interrupted run can be repeated. For each file, Kona edits a local copy, then verifies it:
+Files that already have embedded artwork are skipped, so an interrupted run can be repeated. Ctrl+C or SIGTERM stops the run after the files in progress finish. JPEG covers are trimmed at their end-of-image marker before embedding, because trailing bytes stop some readers from recognizing the cover. For each file, Kona edits a local copy, then verifies it:
 
 - Audio payload: for MP3, the bytes between the tags; for M4A, every sample reached through the sample tables, plus the timing and sample-size tables.
 - Existing metadata: every ID3v2 frame or iTunes metadata item except the cover.
 - Tag types and audio properties.
 - The stored picture, which must match the image.
 
-Before replacing anything, Kona writes the original to the backup folder and checks it by hash. It then stages the edited file next to the original under a hidden `.kona-*.tmp` name, checks it by hash, and swaps it in with a rename. Each result line reports `embedded`, `planned`, `skipped`, or `failed`; failed files are left untouched. Exit status `1` means some files failed, and `2` means an invalid invocation or plan. Don't run it while other apps are editing the same files.
+Before replacing anything, Kona writes the original to a hidden `.kona-*.backup` file in the backup folder, checks it by hash, and renames it into place. A hard kill can leave hidden `.kona-*` files behind; they are safe to delete when Kona is not running. It then stages the edited file next to the original under a hidden `.kona-*.tmp` name, checks it by hash, and swaps it in with a rename. Each result line reports `embedded`, `planned`, `skipped`, or `failed`; failed files are left untouched. Exit status `1` means some files failed, and `2` means an invalid invocation or plan. Don't run it while other apps are editing the same files.
 
 ## Where Kona is headed
 
