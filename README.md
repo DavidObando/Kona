@@ -1,6 +1,6 @@
 # Kona
 
-Kona is a G# music library manager for local folders and mounted network shares. Start with a read-only inventory; use it to plan tag, artwork, and audio-quality improvements. Kona does not play music or modify the library yet.
+Kona is a G# music library manager for local folders and mounted network shares. Start with a read-only inventory, then use it to plan tag, artwork, and audio-quality improvements. Kona can embed cover art with verified backups; it does not play music.
 
 ## Scan a library
 
@@ -31,6 +31,32 @@ Run the end-to-end scanner check after building:
 ```sh
 python3 tests/test_scan.py
 ```
+
+## Embed cover art
+
+`kona artwork` embeds a front cover into MP3 (ID3v2) and M4A files listed in a JSON Lines plan. Each plan line names a library-relative `path` and an `image` (JPEG or PNG; relative image paths resolve against the plan's folder):
+
+```json
+{"path": "Artist/Album/01 Song.m4a", "image": "/path/to/covers/album.jpg"}
+```
+
+```sh
+# Dry run: reports which files would change.
+dotnet run --project src/Kona.Cli.Host -c Release --no-build -- \
+  artwork "/path/to/Music" plan.jsonl > artwork-dry-run.jsonl
+# Apply, keeping verified copies of every original outside the library.
+dotnet run --project src/Kona.Cli.Host -c Release --no-build -- \
+  artwork "/path/to/Music" plan.jsonl --apply --backup "/path/to/Kona-backup/artwork" --jobs 4 > artwork-result.jsonl
+```
+
+Files that already have embedded artwork are skipped, so an interrupted run can be repeated. For each file, Kona edits a local copy, then verifies it:
+
+- Audio payload: for MP3, the bytes between the tags; for M4A, every sample reached through the sample tables, plus the timing and sample-size tables.
+- Existing metadata: every ID3v2 frame or iTunes metadata item except the cover.
+- Tag types and audio properties.
+- The stored picture, which must match the image.
+
+Before replacing anything, Kona writes the original to the backup folder and checks it by hash. It then stages the edited file next to the original under a hidden `.kona-*.tmp` name, checks it by hash, and swaps it in with a rename. Each result line reports `embedded`, `planned`, `skipped`, or `failed`; failed files are left untouched. Exit status `1` means some files failed, and `2` means an invalid invocation or plan. Don't run it while other apps are editing the same files.
 
 ## Where Kona is headed
 

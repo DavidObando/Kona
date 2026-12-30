@@ -1,4 +1,3 @@
-import base64
 import hashlib
 import json
 from pathlib import Path
@@ -7,16 +6,28 @@ import subprocess
 import tempfile
 import unittest
 import wave
+import zlib
 
 
 PROJECT = Path(__file__).resolve().parents[1]
 COMMAND = ["dotnet", str(PROJECT / "src/Kona.Cli.Host/bin/Release/net11.0/kona.dll")]
-PNG = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+XptQAAAAASUVORK5CYII="
-)
 
 
-def write_mp3(path):
+def png_chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"".join([
+    png_chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)),
+    png_chunk(b"IDAT", zlib.compress(b"\0\0")),
+    png_chunk(b"IEND", b""),
+])
+
+
+MPEG_AUDIO = (bytes.fromhex("fffb9064") + bytes(413)) * 40
+
+
+def write_mp3(path, picture=True):
     def frame(name, payload):
         return name + struct.pack(">I", len(payload)) + b"\0\0" + payload
 
@@ -25,11 +36,10 @@ def write_mp3(path):
         frame(b"TPE1", b"\0Example artist"),
         frame(b"TALB", b"\0Example album"),
         frame(b"TRCK", b"\0" + b"3"),
-        frame(b"APIC", b"\0image/png\0\x03\0" + PNG),
+        frame(b"APIC", b"\0image/png\0\x03\0" + PNG) if picture else b"",
     ])
     size = bytes((len(tags) >> shift) & 0x7F for shift in (21, 14, 7, 0))
-    mpeg_frame = bytes.fromhex("fffb9064") + bytes(413)
-    path.write_bytes(b"ID3\x03\0\0" + size + tags + mpeg_frame * 40)
+    path.write_bytes(b"ID3\x03\0\0" + size + tags + MPEG_AUDIO)
 
 
 class ScanTest(unittest.TestCase):
@@ -122,6 +132,58 @@ class ScanTest(unittest.TestCase):
             rows = [json.loads(line) for line in result.stdout.splitlines()]
             self.assertEqual(rows[-1]["unreadable"], len(names))
             self.assertCountEqual([row["path"] for row in rows[1:-1]], names)
+
+    def test_artwork_embeds_cover_and_keeps_original(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "Library"
+            album = root / "An album"
+            album.mkdir(parents=True)
+            song = album / "song.mp3"
+            write_mp3(song, picture=False)
+            original = song.read_bytes()
+            (Path(temp) / "cover.png").write_bytes(PNG)
+            plan = Path(temp) / "plan.jsonl"
+            plan.write_text(json.dumps({"path": "An album/song.mp3", "image": "cover.png"}) + "\n")
+
+            dry = subprocess.run(COMMAND + ["artwork", str(root), str(plan)], text=True, capture_output=True)
+            self.assertEqual(dry.returncode, 0, dry.stderr)
+            self.assertEqual(json.loads(dry.stdout.splitlines()[0])["status"], "planned")
+            self.assertEqual(song.read_bytes(), original)
+
+            escaping = Path(temp) / "escaping.jsonl"
+            escaping.write_text(json.dumps({"path": "../Library/An album/song.mp3", "image": "cover.png"}) + "\n")
+            escaped = subprocess.run(COMMAND + ["artwork", str(root), str(escaping)], text=True, capture_output=True)
+            self.assertEqual(escaped.returncode, 2)
+
+            inside = subprocess.run(
+                COMMAND + ["artwork", str(root), str(plan), "--apply", "--backup", str(root / "backup")],
+                text=True, capture_output=True,
+            )
+            self.assertEqual(inside.returncode, 2)
+
+            backup = Path(temp) / "backup"
+            applied = subprocess.run(
+                COMMAND + ["artwork", str(root), str(plan), "--apply", "--backup", str(backup)],
+                text=True, capture_output=True,
+            )
+            self.assertEqual(applied.returncode, 0, applied.stderr)
+            self.assertEqual(json.loads(applied.stdout.splitlines()[0])["status"], "embedded")
+            self.assertEqual((backup / "An album/song.mp3").read_bytes(), original)
+            updated = song.read_bytes()
+            self.assertEqual(updated[-len(MPEG_AUDIO):], MPEG_AUDIO)
+            self.assertNotEqual(updated[-128:-125], b"TAG")
+            self.assertEqual(sorted(p.name for p in album.iterdir()), ["song.mp3"])
+
+            scan = subprocess.run(COMMAND + ["scan", str(root)], text=True, capture_output=True)
+            track = json.loads(scan.stdout.splitlines()[1])
+            self.assertEqual([track["title"], track["artwork"]], ["Example song", "front"])
+
+            again = subprocess.run(
+                COMMAND + ["artwork", str(root), str(plan), "--apply", "--backup", str(backup)],
+                text=True, capture_output=True,
+            )
+            self.assertEqual(json.loads(again.stdout.splitlines()[0])["status"], "skipped")
+            self.assertEqual(song.read_bytes(), updated)
 
     def test_invalid_worker_count_does_not_start_scan(self):
         result = subprocess.run(
