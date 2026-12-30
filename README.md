@@ -11,11 +11,13 @@ dotnet build Kona.slnx -c Release
 mkdir -p reports
 (umask 077; dotnet run --project src/Kona.Cli.Host -c Release --no-build -- \
   scan "/path/to/Music" > reports/music-library.jsonl)
+(umask 077; dotnet run --project src/Kona.Cli.Host -c Release --no-build -- \
+  summarize reports/music-library.jsonl > reports/music-library-audit.md)
 ```
 
 Use any accessible directory, including a mounted SMB share or a Windows UNC path. Write the output outside the music library to avoid changing the scanned tree. Keep inventories private: they include file paths and tags. The `reports/` directory is ignored by Git.
 
-The JSON Lines output starts with a `header` and ends with a `summary`. Between them are `track`, `audioError`, or `directoryError` records with paths relative to the root, in no guaranteed order. A missing summary means the scan did not finish. Exit status `0` means directory traversal completed, even when individual audio files could not be read; `1` means some directories were unreadable, and `2` means an invalid invocation or fatal I/O error. Progress goes to standard error. Dot-prefixed entries and symbolic links or other reparse points are skipped. Audio metadata reads are limited to eight at a time by default; add `--jobs <1-32>` after the directory to tune concurrency.
+The JSON Lines output starts with a `header` and ends with a `summary`. Between them are `track`, `audioError`, or `directoryError` records with paths relative to the root, in no guaranteed order. A missing summary means the scan did not finish; `summarize` refuses incomplete inventories. Scan exit status `0` means directory traversal completed, even when individual audio files could not be read; `1` means some directories were unreadable, and `2` means an invalid invocation or fatal I/O error. Progress goes to standard error. Dot-prefixed entries and symbolic links or other reparse points are skipped. Audio metadata reads are limited to eight at a time by default; add `--jobs <1-32>` after the directory to tune concurrency.
 
 | Signal | How to use it |
 | --- | --- |

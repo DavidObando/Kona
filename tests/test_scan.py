@@ -86,6 +86,21 @@ class ScanTest(unittest.TestCase):
             self.assertFalse(untagged["lowBitrateReview"])
             self.assertEqual(tracks["broken.mp3"]["type"], "audioError")
 
+            inventory = Path(temp) / "inventory.jsonl"
+            inventory.write_text(result.stdout, encoding="utf-8")
+            audit = subprocess.run(COMMAND + ["summarize", str(inventory)], text=True, capture_output=True)
+            self.assertEqual(audit.returncode, 0, audit.stderr)
+            self.assertIn("| Embedded front cover | 1 |", audit.stdout)
+            self.assertIn("| No embedded artwork; same-folder candidate | 1 |", audit.stdout)
+            self.assertIn("| Missing `title` | 1 |", audit.stdout)
+            self.assertIn("| Low-bitrate review | 1 |", audit.stdout)
+
+            inventory.write_text("\n".join(result.stdout.splitlines()[:-1]), encoding="utf-8")
+            interrupted = subprocess.run(COMMAND + ["summarize", str(inventory)], text=True, capture_output=True)
+            self.assertEqual(interrupted.returncode, 2)
+            self.assertEqual(interrupted.stdout, "")
+            self.assertIn("inventory is incomplete", interrupted.stderr)
+
     def test_missing_root_does_not_emit_inventory(self):
         with tempfile.TemporaryDirectory() as temp:
             result = subprocess.run(
