@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Gsharp.NET.Sdk">
+
+  <!-- Command-line commands shared by the kona executable and, later, the desktop app. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>Kona.Cli</AssemblyName>
+    <RootNamespace>Kona.Cli</RootNamespace>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Kona.Tui/Kona.Tui.gsproj" />
+  </ItemGroup>
+
+</Project>

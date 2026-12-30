@@ -1,5 +1,18 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Kona.Media/Kona.Media.gsproj" Type="C#" />
+    <Project Path="src/Kona.Library/Kona.Library.gsproj" Type="C#" />
+    <Project Path="src/Kona.AppleMusic/Kona.AppleMusic.gsproj" Type="C#" />
+    <Project Path="src/Kona.Core/Kona.Core.gsproj" Type="C#" />
+    <Project Path="src/Kona.Presentation/Kona.Presentation.gsproj" Type="C#" />
+    <Project Path="src/Kona.Tui/Kona.Tui.gsproj" Type="C#" />
+    <Project Path="src/Kona.Cli/Kona.Cli.gsproj" Type="C#" />
     <Project Path="src/Kona.Cli.Host/Kona.Cli.Host.gsproj" Type="C#" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kona.TestSupport/Kona.TestSupport.gsproj" Type="C#" />
+    <Project Path="tests/Kona.Media.Tests/Kona.Media.Tests.gsproj" Type="C#" />
+    <Project Path="tests/Kona.Library.Tests/Kona.Library.Tests.gsproj" Type="C#" />
+    <Project Path="tests/Kona.Cli.Tests/Kona.Cli.Tests.gsproj" Type="C#" />
   </Folder>
 </Solution>

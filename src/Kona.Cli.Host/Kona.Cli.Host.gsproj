@@ -1,11 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Gsharp.NET.Sdk">
+
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
     <AssemblyName>kona</AssemblyName>
+    <RootNamespace>Kona.Cli.Host</RootNamespace>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
   <ItemGroup>
-    <PackageReference Include="TagLibSharp" />
+    <ProjectReference Include="../Kona.Cli/Kona.Cli.gsproj" />
   </ItemGroup>
+
 </Project>

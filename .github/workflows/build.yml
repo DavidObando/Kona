@@ -22,8 +22,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
       - run: dotnet build Kona.slnx -c Release
-      - run: python tests/test_scan.py
+      - run: dotnet test Kona.slnx -c Release --no-build
+      # The standalone command line, without an interactive terminal.
+      - run: |
+          dotnet run --project src/Kona.Cli.Host -c Release --no-build -- --help
+          dotnet run --project src/Kona.Cli.Host -c Release --no-build -- --smoke-test

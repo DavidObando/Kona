@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Gsharp.NET.Sdk">
+
+  <!-- Library-wide work: scanning, audits, plans and safe file replacement. UI-free. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>Kona.Library</AssemblyName>
+    <RootNamespace>Kona.Library</RootNamespace>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Kona.Media/Kona.Media.gsproj" />
+  </ItemGroup>
+
+</Project>

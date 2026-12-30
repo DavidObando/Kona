@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Gsharp.NET.Sdk">
+
+  <!-- Synthetic audio and image fixtures for the test projects. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>Kona.TestSupport</AssemblyName>
+    <RootNamespace>Kona.TestSupport</RootNamespace>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Kona.Media/Kona.Media.gsproj" />
+  </ItemGroup>
+
+</Project>

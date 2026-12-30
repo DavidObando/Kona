@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Gsharp.NET.Sdk">
+
+  <!-- Per-file audio work: metadata reads, cover embedding and verification. No library or UI knowledge. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>Kona.Media</AssemblyName>
+    <RootNamespace>Kona.Media</RootNamespace>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TagLibSharp" />
+  </ItemGroup>
+
+</Project>

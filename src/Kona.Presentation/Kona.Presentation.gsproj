@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Gsharp.NET.Sdk">
+
+  <!-- UI-agnostic view models shared by the Goo app and the TUI. No UI framework references allowed here. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>Kona.Presentation</AssemblyName>
+    <RootNamespace>Kona.Presentation</RootNamespace>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Kona.Core/Kona.Core.gsproj" />
+  </ItemGroup>
+
+</Project>

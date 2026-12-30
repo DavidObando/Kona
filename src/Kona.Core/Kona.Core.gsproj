@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Gsharp.NET.Sdk">
+
+  <!-- App services shared by every front-end: settings, the workspace and run history. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>Kona.Core</AssemblyName>
+    <RootNamespace>Kona.Core</RootNamespace>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Kona.Library/Kona.Library.gsproj" />
+    <ProjectReference Include="../Kona.AppleMusic/Kona.AppleMusic.gsproj" />
+  </ItemGroup>
+
+</Project>

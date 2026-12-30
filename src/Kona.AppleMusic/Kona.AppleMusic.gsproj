@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Gsharp.NET.Sdk">
+
+  <!-- The macOS Music app bridge: tracks, matching and artwork export through osascript. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>Kona.AppleMusic</AssemblyName>
+    <RootNamespace>Kona.AppleMusic</RootNamespace>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Kona.Library/Kona.Library.gsproj" />
+  </ItemGroup>
+
+</Project>

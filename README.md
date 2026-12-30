@@ -2,9 +2,39 @@
 
 Kona is a G# music library manager for local folders and mounted network shares. Start with a read-only inventory, then use it to plan tag, artwork, and audio-quality improvements. Kona can embed cover art with verified backups; it does not play music.
 
-## Scan a library
+## Build and run
 
-Install the .NET 11 SDK. The build restores the pinned [G# SDK](https://github.com/DavidObando/gsharp) and TagLibSharp.
+Install the .NET 11 SDK. The build restores the pinned [G# SDK](https://github.com/DavidObando/gsharp) and the NuGet packages.
+
+```sh
+dotnet build Kona.slnx -c Release
+dotnet test Kona.slnx -c Release --no-build
+dotnet run --project src/Kona.Cli.Host -c Release --no-build            # terminal UI
+dotnet run --project src/Kona.Cli.Host -c Release --no-build -- --help  # commands
+```
+
+Started without arguments in a terminal, `kona` opens the terminal UI. From there you can set the library and backup folders, scan, review findings, and plan, preview, and apply cover art. The TUI shows progress, and Ctrl+C cancels after files in progress finish. Cover art can be applied only after a preview of the same plan with no failures, and only after you confirm.
+
+The TUI keeps its settings, inventories, plans, cover cache, and run history in a private workspace. That is `~/Library/Application Support/Kona` on macOS, `%APPDATA%\Kona` on Windows, and `$XDG_DATA_HOME/Kona` on Linux; set `KONA_HOME` to use another folder. By default, originals are backed up to a `Kona-backup` folder next to the library, on the same volume but outside it.
+
+## Project layout
+
+Kona follows the split used by Oahu and Maui: UI-free libraries at the bottom, shared view models in the middle, and front-ends on top.
+
+| Project | Role |
+| --- | --- |
+| `Kona.Media` | Work on one audio file: reading tags and stream properties, embedding covers, and verifying audio and metadata (including the MP4 sample tables). |
+| `Kona.Library` | Work on a whole library: the scanner, inventory records, the audit, artwork plans, and `SafeFileEdit`, which backs up, stages, verifies, and replaces files. |
+| `Kona.AppleMusic` | The macOS Music app bridge, run through `osascript`: reading the track list, matching tracks to files, and exporting covers. |
+| `Kona.Core` | The workspace, settings, run history, and `KonaServices`, the operations every front-end calls. |
+| `Kona.Presentation` | View models shared by the TUI and the future Goo desktop app, built on CommunityToolkit.Mvvm with no UI framework dependencies. |
+| `Kona.Tui` | The Spectre.Console terminal UI in the dark Deck palette. |
+| `Kona.Cli` | The commands. `CliRunner.TryRun` lets a desktop app accept the same commands before it opens its window. |
+| `Kona.Cli.Host` | The `kona` executable. |
+
+The tests are in `tests/`, with one xUnit project each for media, library, and CLI, plus `Kona.TestSupport` for the synthetic MP3, MP4, and PNG fixtures.
+
+## Scan a library
 
 ```sh
 dotnet build Kona.slnx -c Release
@@ -26,13 +56,14 @@ The JSON Lines output starts with a `header` and ends with a `summary`. Between 
 | Bitrate, codec description, sample rate, channels, bit depth, duration | Review sources and variants. `lowBitrateReview` flags reported rates below 192 kb/s in likely lossy MP3, M4A, AAC, and WMA files. It is not a sound-quality verdict or a cloud eligibility check. |
 | `audioError` and `parserWarning` | Inspect unreadable, unsupported, or potentially damaged files. Successful parsing does not validate full audio playback. |
 
-Run the end-to-end scanner check after building:
+## Embed cover art
+
+On macOS, `kona music plan-artwork` builds the plan from the Music app. It matches each library track to Music tracks by normalized title, artist, and album, with durations within two seconds. It then exports one cover per album folder into a cache and prints plan lines. Album folders with no Music artwork fall back to a same-folder cover image when one exists. `kona music match` prints the raw per-track matches, including cloud status:
 
 ```sh
-python3 tests/test_scan.py
+(umask 077; dotnet run --project src/Kona.Cli.Host -c Release --no-build -- \
+  music plan-artwork reports/music-library.jsonl --cache reports/artwork > reports/artwork-plan.jsonl)
 ```
-
-## Embed cover art
 
 `kona artwork` embeds a front cover into MP3 (ID3v2) and M4A files listed in a JSON Lines plan. Each plan line names a library-relative `path` and an `image` (JPEG or PNG; relative image paths resolve against the plan's folder):
 
@@ -60,7 +91,7 @@ Before replacing anything, Kona writes the original to the backup folder and che
 
 ## Where Kona is headed
 
-Kona's desktop UI will follow the Goo-based **Deck** style of Oahu, Waikiki, and Maui: Barlow Condensed for headings, IBM Plex Sans for the interface, and IBM Plex Mono for technical data. The main workspace will put the library, findings, and a review queue ahead of playback controls. The first milestone is CLI-only.
+Kona's desktop UI will follow the Goo-based **Deck** style of Oahu, Waikiki, and Maui: Barlow Condensed for headings, IBM Plex Sans for the interface, and IBM Plex Mono for technical data. The main workspace will put the library, findings, and a review queue ahead of playback controls. A `Kona.App` project would reference `Kona.Presentation` for the view models and `Kona.Cli` for command-line modes, as `Maui.App` does.
 
 For artwork and metadata changes, start with a reviewable per-file plan and verify changes on copies before replacing originals. Confirm duplicates by audio or file identity rather than titles alone.
 
