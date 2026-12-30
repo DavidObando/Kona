@@ -4,12 +4,16 @@ import System
 import System.IO
 
 func Main(args[]string) int32 {
+    let usage = "Usage: kona scan <library-directory> [--jobs <1-32>]"
     if args.Length == 1 && (args[0] == "--help" || args[0] == "-h") {
-        Console.WriteLine("Usage: kona scan <library-directory>")
+        Console.WriteLine(usage)
         return 0
     }
-    if args.Length != 2 || args[0] != "scan" {
-        Console.Error.WriteLine("Usage: kona scan <library-directory>")
+    var jobs = 8
+    if (args.Length != 2 && args.Length != 4) ||
+        args[0] != "scan" ||
+        (args.Length == 4 && (args[2] != "--jobs" || !Int32.TryParse(args[3], &jobs) || jobs < 1 || jobs > 32)) {
+        Console.Error.WriteLine(usage)
         return 2
     }
 
@@ -20,7 +24,7 @@ func Main(args[]string) int32 {
             Console.Error.WriteLine("Not an accessible library directory: " + root)
             return 2
         }
-        return Scan(directory)
+        return Scan(directory, jobs)
     } catch (e IOException) {
         Console.Error.WriteLine(e.Message)
         return 2

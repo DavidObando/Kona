@@ -100,11 +100,18 @@ class ScanTest(unittest.TestCase):
             names = {f"broken {i}.mp3" for i in range(71)}
             for name in names:
                 (root / name).touch()
-            result = subprocess.run(COMMAND + ["scan", str(root)], text=True, capture_output=True)
+            result = subprocess.run(COMMAND + ["scan", str(root), "--jobs", "4"], text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             rows = [json.loads(line) for line in result.stdout.splitlines()]
             self.assertEqual(rows[-1]["unreadable"], len(names))
             self.assertCountEqual([row["path"] for row in rows[1:-1]], names)
+
+    def test_invalid_worker_count_does_not_start_scan(self):
+        result = subprocess.run(
+            COMMAND + ["scan", str(PROJECT), "--jobs", "33"], text=True, capture_output=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
 
 
 if __name__ == "__main__":

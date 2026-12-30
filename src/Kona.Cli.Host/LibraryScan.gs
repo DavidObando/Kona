@@ -47,7 +47,7 @@ data class Track(
     ParserWarning bool
 )
 
-func Scan(root DirectoryInfo) int32 {
+func Scan(root DirectoryInfo, jobs int32) int32 {
     let options = JsonSerializerOptions()
     options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     Console.WriteLine(JsonSerializer.Serialize(ScanHeader("header", 1, root.FullName), options))
@@ -59,8 +59,9 @@ func Scan(root DirectoryInfo) int32 {
     var directoryErrors = 0
     var other = 0
     var skipped = 0
-    let batch = List[ScanJob](64)
-    let parallel = ParallelOptions(){MaxDegreeOfParallelism = 8}
+    let batchSize = jobs * 8
+    let batch = List[ScanJob](batchSize)
+    let parallel = ParallelOptions(){MaxDegreeOfParallelism = jobs}
     let scanBatch = func () {
         Parallel.For(
             0,
@@ -131,7 +132,7 @@ func Scan(root DirectoryInfo) int32 {
                 }
 
                 batch.Add(ScanJob(file, Path.GetRelativePath(root.FullName, file.FullName), ext, sidecar))
-                if batch.Count == 64 {
+                if batch.Count == batchSize {
                     scanBatch()
                 }
             }
